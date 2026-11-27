@@ -2,6 +2,7 @@ from flask import Flask, render_template, request
 
 from analyzer import analyze
 from ocr import read_image
+from pdf_reader import read_pdf
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
@@ -14,17 +15,21 @@ def home():
     message = ""
     error = ""
     if request.method == "POST":
-        image = request.files.get("screenshot")
-        if image and image.filename:
-            post, error = read_image(image)
+        upload = request.files.get("upload")
+        if upload and upload.filename:
+            if upload.filename.lower().endswith(".pdf"):
+                post, error, note = read_pdf(upload)
+            else:
+                post, error = read_image(upload)
+                note = ""
             if post:
-                message = "Text read from screenshot. Check it, correct any mistakes, then click Analyze Post."
+                message = "Text read from file. Check it, correct any mistakes, then click Analyze Post." + note
         else:
             post = request.form.get("post", "")
             if post.strip():
                 result = analyze(post)
             else:
-                error = "Please paste text or choose a screenshot."
+                error = "Please paste text or choose a file."
     return render_template("index.html", post=post, result=result,
                            message=message, error=error)
 

@@ -31,9 +31,9 @@
     {% if message %}<div class="card low">{{ message }}</div>{% endif %}
 
     <form class="card upload" method="post" enctype="multipart/form-data">
-      <label for="screenshot">Upload a screenshot (PNG or JPG, max 5 MB)</label><br><br>
-      <input type="file" id="screenshot" name="screenshot" accept=".png,.jpg,.jpeg" required>
-      <button type="submit">Read Screenshot</button>
+      <label for="upload">Upload a screenshot or PDF (PNG, JPG or PDF, max 5 MB)</label><br><br>
+      <input type="file" id="upload" name="upload" accept=".png,.jpg,.jpeg,.pdf" required>
+      <button type="submit">Read File</button>
     </form>
 
     <form class="card" method="post">
