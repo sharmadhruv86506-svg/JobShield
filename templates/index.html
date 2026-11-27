@@ -19,6 +19,8 @@
     .medium { color:#fbbf24; border-color:#fbbf24; }
     .low { color:#2dd4bf; border-color:#2dd4bf; }
     .not { color:#9fb0cc; }
+    input[type=text] { box-sizing:border-box; width:100%; padding:14px; border-radius:10px;
+      background:#0b1220; color:white; border:1px solid #263554; font-size:16px; }
     .upload { border-style:dashed; border-color:#2dd4bf; }
   </style>
 </head>
@@ -34,6 +36,13 @@
       <label for="upload">Upload a screenshot or PDF (PNG, JPG or PDF, max 5 MB)</label><br><br>
       <input type="file" id="upload" name="upload" accept=".png,.jpg,.jpeg,.pdf" required>
       <button type="submit">Read File</button>
+    </form>
+
+    <form class="card" method="post">
+      <label for="url">Or enter a job page link</label><br><br>
+      <input type="text" id="url" name="url" value="{{ url }}" required maxlength="2000"
+        placeholder="https://company.com/job-page">
+      <button type="submit">Read Link</button>
     </form>
 
     <form class="card" method="post">

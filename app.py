@@ -3,6 +3,7 @@ from flask import Flask, render_template, request
 from analyzer import analyze
 from ocr import read_image
 from pdf_reader import read_pdf
+from url_reader import read_url
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
@@ -11,6 +12,7 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
 @app.route("/", methods=["GET", "POST"])
 def home():
     post = ""
+    url = ""
     result = None
     message = ""
     error = ""
@@ -24,13 +26,21 @@ def home():
                 note = ""
             if post:
                 message = "Text read from file. Check it, correct any mistakes, then click Analyze Post." + note
+        elif "url" in request.form:
+            url = request.form.get("url", "").strip()
+            if url:
+                post, error, note = read_url(url)
+                if post:
+                    message = "Text read from link. Check it, correct any mistakes, then click Analyze Post." + note
+            else:
+                error = "Please enter a link."
         else:
             post = request.form.get("post", "")
             if post.strip():
                 result = analyze(post)
             else:
                 error = "Please paste text or choose a file."
-    return render_template("index.html", post=post, result=result,
+    return render_template("index.html", post=post, url=url, result=result,
                            message=message, error=error)
 
 
