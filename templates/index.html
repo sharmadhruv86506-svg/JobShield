@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobShield</title>
+  <style>
+    body { margin:0; background:#0b1220; color:#f8fafc; font-family:Arial,sans-serif; }
+    main { max-width:760px; margin:auto; padding:30px 20px; }
+    h1 span { color:#2dd4bf; }
+    .card { background:#131d31; border:1px solid #263554; border-radius:16px; padding:20px; margin-bottom:18px; }
+    textarea { box-sizing:border-box; width:100%; padding:14px; border-radius:10px;
+      background:#0b1220; color:white; border:1px solid #263554; font-size:16px; }
+    button { width:100%; margin-top:14px; padding:15px; border:0; border-radius:30px;
+      background:#2dd4bf; color:#0b1220; font-size:18px; font-weight:bold; cursor:pointer; }
+    p { color:#9fb0cc; }
+    .risk { font-size:34px; font-weight:bold; }
+    .high { color:#f87171; border-color:#f87171; }
+    .medium { color:#fbbf24; border-color:#fbbf24; }
+    .low { color:#2dd4bf; border-color:#2dd4bf; }
+    .not { color:#9fb0cc; }
+    .upload { border-style:dashed; border-color:#2dd4bf; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>🛡️ JobShield</h2>
+    <h1>Spot warning signs <span>before you apply.</span></h1>
+    <p>Check job and internship posts with evidence.</p>
+    {% if error %}<div class="card high">{{ error }}</div>{% endif %}
+    {% if message %}<div class="card low">{{ message }}</div>{% endif %}
+
+    <form class="card upload" method="post" enctype="multipart/form-data">
+      <label for="screenshot">Upload a screenshot (PNG or JPG, max 5 MB)</label><br><br>
+      <input type="file" id="screenshot" name="screenshot" accept=".png,.jpg,.jpeg" required>
+      <button type="submit">Read Screenshot</button>
+    </form>
+
+    <form class="card" method="post">
+      <label for="post">Job post text</label><br><br>
+      <textarea id="post" name="post" rows="10" required
+        placeholder="Paste the job or internship post here...">{{ post }}</textarea>
+      <button type="submit">Analyze Post</button>
+    </form>
+
+    {% if result %}
+      {% set color = result.risk.split()[0]|lower %}
+      <div class="card {{ color }}">
+        <div class="risk">{{ result.risk }}</div>
+        <p>This is a screening result, not proof that a post is real or fake.</p>
+      </div>
+      <div class="card">
+        <b>ML model:</b> {{ result.ml }}<br><br>
+        <b>Red flags:</b> {{ result.findings|length }} found<br><br>
+        <b>Company verification:</b> Not checked yet
+      </div>
+      <div class="card">
+        <h3>Evidence from the post</h3>
+        {% for item in result.findings %}
+          <p><b>🚩 {{ item.name }}</b><br>"{{ item.line }}"</p>
+        {% else %}
+          <p>No rule matched. This does not mean the post is safe.</p>
+        {% endfor %}
+      </div>
+      <div class="card">Do not pay money or share OTP or bank details. Confirm the job on the company's official website.</div>
+    {% endif %}
+  </main>
+</body>
+</html>
