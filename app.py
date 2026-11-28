@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request
 
+from agent import run_agent
 from analyzer import analyze
 from ocr import read_image
 from pdf_reader import read_pdf
@@ -16,6 +17,8 @@ def home():
     url = ""
     official = ""
     company = None
+    report = None
+    use_ai = False
     result = None
     message = ""
     error = ""
@@ -43,10 +46,14 @@ def home():
                 result = analyze(post)
                 official = request.form.get("official", "").strip()
                 company = check_company(post, official)
+                use_ai = request.form.get("use_ai") == "yes"
+                if use_ai:
+                    report = run_agent(post, result, company)
             else:
                 error = "Please paste the job post text."
     return render_template("index.html", post=post, url=url, result=result,
                            official=official, company=company,
+                           report=report, use_ai=use_ai,
                            message=message, error=error)
 
 

@@ -53,6 +53,9 @@
       <label for="official">Company's official website (optional)</label><br><br>
       <input type="text" id="official" name="official" value="{{ official }}" maxlength="200"
         placeholder="Example: company.com (find it yourself, do not copy it from the post)">
+      <br><br>
+      <label><input type="checkbox" name="use_ai" value="yes" {% if use_ai %}checked{% endif %}>
+        Add AI explanation (sends the post text to Google Gemini)</label>
       <button type="submit">Analyze Post</button>
     </form>
 
@@ -82,6 +85,22 @@
           <p>No rule matched. This does not mean the post is safe.</p>
         {% endfor %}
       </div>
+      {% if report %}
+      <div class="card upload">
+        <h3>🤖 {{ report.source }}</h3>
+        <p>{{ report.summary }}</p>
+        {% for item in report.concerns %}
+          <p><b>"{{ item.quote }}"</b><br>{{ item.reason }}</p>
+        {% endfor %}
+        <b>Next steps</b>
+        <ul>{% for step in report.next_steps %}<li>{{ step }}</li>{% endfor %}</ul>
+        <b>Agent steps</b>
+        <ol>{% for step in report.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+        {% if report.source == "AI explanation" %}
+        <p>AI can make mistakes. It does not decide the risk level.</p>
+        {% endif %}
+      </div>
+      {% endif %}
       <div class="card">Do not pay money or share OTP or bank details. Confirm the job on the company's official website.</div>
     {% endif %}
   </main>
