@@ -49,6 +49,10 @@
       <label for="post">Job post text</label><br><br>
       <textarea id="post" name="post" rows="10" required
         placeholder="Paste the job or internship post here...">{{ post }}</textarea>
+      <br><br>
+      <label for="official">Company's official website (optional)</label><br><br>
+      <input type="text" id="official" name="official" value="{{ official }}" maxlength="200"
+        placeholder="Example: company.com (find it yourself, do not copy it from the post)">
       <button type="submit">Analyze Post</button>
     </form>
 
@@ -61,7 +65,14 @@
       <div class="card">
         <b>ML model:</b> {{ result.ml }}<br><br>
         <b>Red flags:</b> {{ result.findings|length }} found<br><br>
-        <b>Company verification:</b> Not checked yet
+        <b>Company domain check:</b> {{ company.status }}
+      </div>
+      <div class="card">
+        <h3>Company domain check</h3>
+        {% for line in company.details %}
+          <p>{{ line }}</p>
+        {% endfor %}
+        <p>This only compares domain names. A match does not prove that the post is genuine, and a mismatch does not prove fraud.</p>
       </div>
       <div class="card">
         <h3>Evidence from the post</h3>

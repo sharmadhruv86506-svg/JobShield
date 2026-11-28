@@ -4,6 +4,7 @@ from analyzer import analyze
 from ocr import read_image
 from pdf_reader import read_pdf
 from url_reader import read_url
+from verify import check_company
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
@@ -13,6 +14,8 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
 def home():
     post = ""
     url = ""
+    official = ""
+    company = None
     result = None
     message = ""
     error = ""
@@ -38,9 +41,12 @@ def home():
             post = request.form.get("post", "")
             if post.strip():
                 result = analyze(post)
+                official = request.form.get("official", "").strip()
+                company = check_company(post, official)
             else:
-                error = "Please paste text or choose a file."
+                error = "Please paste the job post text."
     return render_template("index.html", post=post, url=url, result=result,
+                           official=official, company=company,
                            message=message, error=error)
 
 
