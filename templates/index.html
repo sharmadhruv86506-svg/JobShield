@@ -14,6 +14,7 @@
     button { width:100%; margin-top:14px; padding:15px; border:0; border-radius:30px;
       background:#2dd4bf; color:#0b1220; font-size:18px; font-weight:bold; cursor:pointer; }
     p { color:#9fb0cc; }
+    a { color:#2dd4bf; }
     .risk { font-size:34px; font-weight:bold; }
     .high { color:#f87171; border-color:#f87171; }
     .medium { color:#fbbf24; border-color:#fbbf24; }
@@ -33,12 +34,14 @@
     {% if message %}<div class="card low">{{ message }}</div>{% endif %}
 
     <form class="card upload" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="upload">Upload a screenshot or PDF (PNG, JPG or PDF, max 5 MB)</label><br><br>
       <input type="file" id="upload" name="upload" accept=".png,.jpg,.jpeg,.pdf" required>
       <button type="submit">Read File</button>
     </form>
 
     <form class="card" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="url">Or enter a job page link</label><br><br>
       <input type="text" id="url" name="url" value="{{ url }}" required maxlength="2000"
         placeholder="https://company.com/job-page">
@@ -46,6 +49,7 @@
     </form>
 
     <form class="card" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="post">Job post text</label><br><br>
       <textarea id="post" name="post" rows="10" required
         placeholder="Paste the job or internship post here...">{{ post }}</textarea>
@@ -85,6 +89,15 @@
           <p>No rule matched. This does not mean the post is safe.</p>
         {% endfor %}
       </div>
+      {% if guidance %}
+      <div class="card">
+        <h3>📚 Why this matters (guidance)</h3>
+        {% for g in guidance %}
+          <p><b>{{ g.title }}</b><br>{{ g.text }}<br><small>Source: <a href="{{ g.url }}" target="_blank" rel="noopener noreferrer">{{ g.source }}</a></small></p>
+        {% endfor %}
+        <p>Guidance is retrieved from a small knowledge base of official advisories (paraphrased).</p>
+      </div>
+      {% endif %}
       {% if report %}
       <div class="card upload">
         <h3>🤖 {{ report.source }}</h3>
