@@ -30,6 +30,8 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 # Render sets the RENDER variable, and it serves the site over https
 app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("RENDER"))
+# The cookie is SameSite=Lax, so the extra Referer check is not needed
+app.config["WTF_CSRF_SSL_STRICT"] = False
 # Render sits behind a proxy, so the real visitor address is read from its header
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
@@ -52,7 +54,7 @@ def inject_user():
 def add_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; "
         "frame-ancestors 'none'; form-action 'self'")
@@ -205,7 +207,9 @@ def too_many(e):
 
 @app.errorhandler(CSRFError)
 def bad_token(e):
-    return error_page("This page has expired. Please refresh the page and try again.", 400)
+    # e.description tells the exact reason, which helps to find problems
+    return error_page("This page has expired. Please refresh the page and try again. "
+                      f"({getattr(e, 'description', '')})", 400)
 
 
 if __name__ == "__main__":
