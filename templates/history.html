@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobShield</title>
+  <style>
+    body { margin:0; background:#0b1220; color:#f8fafc; font-family:Arial,sans-serif; }
+    main { max-width:760px; margin:auto; padding:30px 20px; }
+    h1 span { color:#2dd4bf; }
+    .card { background:#131d31; border:1px solid #263554; border-radius:16px; padding:20px; margin-bottom:18px; }
+    button { width:100%; margin-top:14px; padding:15px; border:0; border-radius:30px;
+      background:#2dd4bf; color:#0b1220; font-size:18px; font-weight:bold; cursor:pointer; }
+    p { color:#9fb0cc; }
+    a { color:#2dd4bf; }
+    .high { color:#f87171; border-color:#f87171; }
+    .medium { color:#fbbf24; border-color:#fbbf24; }
+    .low { color:#2dd4bf; border-color:#2dd4bf; }
+    .not { color:#9fb0cc; }
+    nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    nav a { margin-left:14px; text-decoration:none; }
+    nav > a { margin-left:0; font-weight:bold; font-size:20px; color:#f8fafc; }
+    form.inline { display:inline; }
+    button.link { width:auto; margin:0 0 0 14px; padding:0; background:none; color:#2dd4bf;
+      font-size:16px; font-weight:normal; border-radius:0; }
+    small { color:#9fb0cc; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="/">🛡️ JobShield</a>
+      {% if username %}
+        <span>
+          <a href="/history">History</a>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">Logout ({{ username }})</button>
+          </form>
+        </span>
+      {% else %}
+        <span><a href="/login">Login</a> <a href="/register">Register</a></span>
+      {% endif %}
+    </nav>
+    <h1>Your <span>scan history</span></h1>
+    <p>Only a short excerpt (300 characters) of each post is saved, with phone numbers and email names hidden. You can delete any scan.</p>
+    {% for s in scans %}
+      {% set color = s.risk.split()[0]|lower %}
+      <div class="card {{ color }}">
+        <b>{{ s.risk }}</b> <small>{{ s.created_at }}</small>
+        <p>"{{ s.excerpt }}"</p>
+        <p>ML: {{ s.ml }}<br>Red flags: {{ s.flags }}<br>Domain check: {{ s.company }}</p>
+        <form method="post" action="/history/{{ s.id }}/delete">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Delete</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="card">No scans yet. Analyze a post while logged in and it will appear here.</div>
+    {% endfor %}
+  </main>
+</body>
+</html>

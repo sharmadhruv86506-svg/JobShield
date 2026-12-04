@@ -20,14 +20,34 @@
     .medium { color:#fbbf24; border-color:#fbbf24; }
     .low { color:#2dd4bf; border-color:#2dd4bf; }
     .not { color:#9fb0cc; }
-    input[type=text] { box-sizing:border-box; width:100%; padding:14px; border-radius:10px;
+    input[type=text], input[type=password] { box-sizing:border-box; width:100%; padding:14px; border-radius:10px;
       background:#0b1220; color:white; border:1px solid #263554; font-size:16px; }
     .upload { border-style:dashed; border-color:#2dd4bf; }
+    nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    nav a { margin-left:14px; text-decoration:none; }
+    nav > a { margin-left:0; font-weight:bold; font-size:20px; color:#f8fafc; }
+    form.inline { display:inline; }
+    button.link { width:auto; margin:0 0 0 14px; padding:0; background:none; color:#2dd4bf;
+      font-size:16px; font-weight:normal; border-radius:0; }
+    small { color:#9fb0cc; }
   </style>
 </head>
 <body>
   <main>
-    <h2>🛡️ JobShield</h2>
+    <nav>
+      <a href="/">🛡️ JobShield</a>
+      {% if username %}
+        <span>
+          <a href="/history">History</a>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">Logout ({{ username }})</button>
+          </form>
+        </span>
+      {% else %}
+        <span><a href="/login">Login</a> <a href="/register">Register</a></span>
+      {% endif %}
+    </nav>
     <h1>Spot warning signs <span>before you apply.</span></h1>
     <p>Check job and internship posts with evidence.</p>
     {% if error %}<div class="card high">{{ error }}</div>{% endif %}

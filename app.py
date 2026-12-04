@@ -1,14 +1,17 @@
 import os
+import re
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
+from flask import (Flask, redirect, render_template, request, session, url_for)
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from agent import run_agent
 from analyzer import analyze
+import db
 from ocr import read_image
 from pdf_reader import read_pdf
 from rag import retrieve
@@ -19,14 +22,29 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
-# A fixed SECRET_KEY will be added later (needed for login)
+# SECRET_KEY signs the login cookie. Set a fixed one in .env and on Render.
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or os.urandom(32).hex()
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# Render sets the RENDER variable, and it serves the site over https
+app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("RENDER"))
 # Render sits behind a proxy, so the real visitor address is read from its header
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 csrf = CSRFProtect(app)
 limiter = Limiter(get_remote_address, app=app,
                   default_limits=["300 per hour"], storage_uri="memory://")
+
+
+db.init_db()
+
+USERNAME_RULE = re.compile(r"^[a-z0-9_]{3,30}$")
+
+
+@app.context_processor
+def inject_user():
+    return {"username": session.get("username")}
+
 
 @app.after_request
 def add_security_headers(response):
@@ -37,6 +55,7 @@ def add_security_headers(response):
         "default-src 'self'; style-src 'self' 'unsafe-inline'; "
         "frame-ancestors 'none'; form-action 'self'")
     return response
+
 
 @app.route("/", methods=["GET", "POST"])
 @limiter.limit("20 per minute", methods=["POST"])
@@ -79,6 +98,8 @@ def home():
                 use_ai = request.form.get("use_ai") == "yes"
                 if use_ai:
                     report = run_agent(post, result, company, guidance)
+                if session.get("user_id"):
+                    db.add_scan(session["user_id"], result, company, post)
             else:
                 error = "Please paste the job post text."
     return render_template("index.html", post=post, url=url, result=result,
@@ -86,21 +107,88 @@ def home():
                            report=report, use_ai=use_ai, guidance=guidance,
                            message=message, error=error)
 
+
+def start_session(user_id, name):
+    session.clear()
+    session["user_id"] = user_id
+    session["username"] = name
+
+
+@app.route("/register", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+def register():
+    error = ""
+    if request.method == "POST":
+        name = request.form.get("username", "").strip().lower()
+        password = request.form.get("password", "")
+        if not USERNAME_RULE.match(name):
+            error = "Username must be 3 to 30 characters: letters, numbers or underscore."
+        elif len(password) < 8 or len(password) > 100:
+            error = "Password must be 8 to 100 characters."
+        else:
+            user_id = db.create_user(name, generate_password_hash(password))
+            if user_id is None:
+                error = "This username is already taken."
+            else:
+                start_session(user_id, name)
+                return redirect(url_for("home"))
+    return render_template("auth.html", mode="register", error=error)
+
+
+@app.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+def login():
+    error = ""
+    if request.method == "POST":
+        name = request.form.get("username", "").strip().lower()
+        user = db.get_user(name)
+        if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
+            start_session(user["id"], user["username"])
+            return redirect(url_for("home"))
+        # Same message for a wrong username and a wrong password
+        error = "Wrong username or password."
+    return render_template("auth.html", mode="login", error=error)
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
+
+@app.route("/history")
+def history():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    return render_template("history.html", scans=db.list_scans(session["user_id"]))
+
+
+@app.route("/history/<int:scan_id>/delete", methods=["POST"])
+def delete_history(scan_id):
+    if session.get("user_id"):
+        db.delete_scan(session["user_id"], scan_id)
+    return redirect(url_for("history"))
+
+
 def error_page(text, code):
     return render_template("index.html", post="", result=None, message="",
                            error=text), code
+
 
 @app.errorhandler(413)
 def too_large(e):
     return error_page("File is too large. Maximum size is 5 MB.", 413)
 
+
 @app.errorhandler(429)
 def too_many(e):
     return error_page("Too many requests. Please wait a minute and try again.", 429)
 
+
 @app.errorhandler(CSRFError)
 def bad_token(e):
     return error_page("This page has expired. Please refresh the page and try again.", 400)
+
 
 if __name__ == "__main__":
     app.run(debug=True)

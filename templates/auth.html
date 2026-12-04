@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobShield</title>
+  <style>
+    body { margin:0; background:#0b1220; color:#f8fafc; font-family:Arial,sans-serif; }
+    main { max-width:760px; margin:auto; padding:30px 20px; }
+    h1 span { color:#2dd4bf; }
+    .card { background:#131d31; border:1px solid #263554; border-radius:16px; padding:20px; margin-bottom:18px; }
+    button { width:100%; margin-top:14px; padding:15px; border:0; border-radius:30px;
+      background:#2dd4bf; color:#0b1220; font-size:18px; font-weight:bold; cursor:pointer; }
+    p { color:#9fb0cc; }
+    a { color:#2dd4bf; }
+    .high { color:#f87171; border-color:#f87171; }
+    input[type=text], input[type=password] { box-sizing:border-box; width:100%; padding:14px; border-radius:10px;
+      background:#0b1220; color:white; border:1px solid #263554; font-size:16px; }
+    nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    nav a { margin-left:14px; text-decoration:none; }
+    nav > a { margin-left:0; font-weight:bold; font-size:20px; color:#f8fafc; }
+    form.inline { display:inline; }
+    button.link { width:auto; margin:0 0 0 14px; padding:0; background:none; color:#2dd4bf;
+      font-size:16px; font-weight:normal; border-radius:0; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="/">🛡️ JobShield</a>
+      {% if username %}
+        <span>
+          <a href="/history">History</a>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">Logout ({{ username }})</button>
+          </form>
+        </span>
+      {% else %}
+        <span><a href="/login">Login</a> <a href="/register">Register</a></span>
+      {% endif %}
+    </nav>
+    {% if error %}<div class="card high">{{ error }}</div>{% endif %}
+    <form class="card" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>{% if mode == "login" %}Login{% else %}Create an account{% endif %}</h3>
+      <label for="username">Username</label><br><br>
+      <input type="text" id="username" name="username" required maxlength="30" autocomplete="username">
+      <br><br>
+      <label for="password">Password {% if mode == "register" %}(at least 8 characters){% endif %}</label><br><br>
+      <input type="password" id="password" name="password" required maxlength="100"
+        autocomplete="{% if mode == 'login' %}current-password{% else %}new-password{% endif %}">
+      <button type="submit">{% if mode == "login" %}Login{% else %}Register{% endif %}</button>
+      <p>
+        {% if mode == "login" %}New here? <a href="/register">Create an account</a>
+        {% else %}Already registered? <a href="/login">Login</a>{% endif %}
+      </p>
+    </form>
+  </main>
+</body>
+</html>
