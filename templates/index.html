@@ -134,6 +134,16 @@
         {% endif %}
       </div>
       {% endif %}
+      <form class="card" method="post" action="/report.pdf">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="post" value="{{ post }}">
+        <input type="hidden" name="official" value="{{ official }}">
+        {% if report and report.source == "AI explanation" %}
+          <input type="hidden" name="ai_summary" value="{{ report.summary }}">
+          {% for step in report.next_steps %}<input type="hidden" name="ai_step" value="{{ step }}">{% endfor %}
+        {% endif %}
+        <button type="submit">Download PDF report</button>
+      </form>
       <div class="card">Do not pay money or share OTP or bank details. Confirm the job on the company's official website.</div>
     {% endif %}
   </main>

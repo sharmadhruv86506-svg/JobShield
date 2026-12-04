@@ -2,7 +2,8 @@ import os
 import re
 
 from dotenv import load_dotenv
-from flask import (Flask, redirect, render_template, request, session, url_for)
+from flask import (Flask, Response, redirect, render_template, request, session,
+                   url_for)
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFError, CSRFProtect
@@ -15,6 +16,7 @@ import db
 from ocr import read_image
 from pdf_reader import read_pdf
 from rag import retrieve
+from report_pdf import build_pdf
 from url_reader import read_url
 from verify import check_company
 
@@ -168,6 +170,22 @@ def delete_history(scan_id):
     if session.get("user_id"):
         db.delete_scan(session["user_id"], scan_id)
     return redirect(url_for("history"))
+
+
+@app.route("/report.pdf", methods=["POST"])
+def report_pdf():
+    # The page is analysed again here, so the PDF always matches the shown result
+    post = request.form.get("post", "")[:20000]
+    if not post.strip():
+        return error_page("Nothing to put in the report.", 400)
+    result = analyze(post)
+    company = check_company(post, request.form.get("official", "").strip()[:200])
+    guidance = retrieve(post, result, company)
+    ai = {"summary": request.form.get("ai_summary", "")[:1500],
+          "next_steps": [s[:300] for s in request.form.getlist("ai_step")[:3]]}
+    pdf = build_pdf(post, result, company, guidance, ai)
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": "attachment; filename=jobshield-report.pdf"})
 
 
 def error_page(text, code):
